@@ -14,8 +14,9 @@ Loja responsiva em HTML, CSS e JavaScript, publicada no GitHub Pages e conectada
 1. No SQL Editor do seu projeto Supabase, execute `supabase-schema.sql`.
 2. Em **Authentication → Settings**, desative a criação pública de contas. Crie os acessos da equipe somente pelo painel de autenticação do Supabase.
 3. Configure `supabase-config.js` com a **Project URL** e a chave **publishable/anon** pública do projeto. Nunca coloque uma chave `service_role` nesse site.
-4. Crie o usuário do dono em **Authentication → Users** usando o e-mail dele. Defina ou redefina a senha diretamente no Supabase, nunca no código.
-5. Associe a conta do dono ao perfil `crystian`, substituindo o e-mail de exemplo pelo e-mail usado no passo anterior:
+4. Em **Authentication → URL Configuration**, configure o Site URL como `https://githubstico.github.io/site-teste/` e adicione `https://githubstico.github.io/site-teste/**` à lista de URLs de redirecionamento.
+5. Crie o usuário do dono em **Authentication → Users** usando o e-mail dele. Defina ou redefina a senha diretamente no Supabase, nunca no código.
+6. Associe a conta do dono ao perfil `crystian`, substituindo o e-mail de exemplo pelo e-mail usado no passo anterior:
 
    ```sql
    insert into public.staff_profiles (user_id, username, role)
@@ -26,7 +27,7 @@ Loja responsiva em HTML, CSS e JavaScript, publicada no GitHub Pages e conectada
    set username = excluded.username, role = excluded.role;
    ```
 
-6. Para cada funcionário, crie a conta no Supabase e associe-a como `staff`, substituindo o e-mail e o nome:
+7. Para cada funcionário, crie a conta no Supabase e associe-a como `staff`, substituindo o e-mail e o nome:
 
    ```sql
    insert into public.staff_profiles (user_id, username, role)
@@ -45,12 +46,7 @@ O plano gratuito do Supabase pode atender a uma loja pequena, sujeito aos limite
 
 ## Publicar gratuitamente no GitHub Pages
 
-O repositório `site-teste` foi criado como privado. No plano gratuito, publicar com GitHub Pages requer um repositório público; torná-lo público também expõe seu código e histórico. Não altere a visibilidade se houver conteúdo que deva permanecer privado. Repositórios privados podem exigir um plano pago para Pages.
-
-1. Envie os arquivos do projeto para a raiz do repositório `site-teste`.
-2. Se ele puder ser público, altere a visibilidade em **Settings → General → Danger Zone → Change repository visibility**.
-3. Em **Settings → Pages**, selecione **Deploy from a branch**, a branch `main` e a pasta `/ (root)`, depois clique em **Save**.
-4. Aguarde a publicação. O endereço normalmente será `https://githubstico.github.io/site-teste/`.
+O repositório `site-teste` está público e o GitHub Pages já está configurado para publicar a branch `main`, pasta `/ (root)`. A loja fica em `https://githubstico.github.io/site-teste/`. Novos commits nessa branch são publicados automaticamente.
 
 ## Observações
 

@@ -1,4 +1,4 @@
 window.KUIKA_SUPABASE_CONFIG = {
-  url: "https://YOUR_PROJECT_ID.supabase.co",
-  publishableKey: "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
+  url: "https://djbipwjfaberhzrrtomm.supabase.co",
+  publishableKey: "sb_publishable_5KT-lV9CUQuepnD4WctHfg_6J_oBD0T"
 };
