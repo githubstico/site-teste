@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b4fe0">
-  <meta name="description" content="KUIKA MOTO E BIKE — encontre peças e acessórios para moto e bicicleta ou peça ajuda para localizar uma peça.">
+  <meta name="description" content="KUIKA MOTO E BIKE — peças para motos, bicicletas, motosserras e roçadeiras.">
   <title>KUIKA MOTO E BIKE | Peças e acessórios</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <script src="supabase-config.js"></script>
+  <script type="module" src="app.js"></script>
 </head>
 <body>
   <div class="topline">
@@ -47,6 +48,8 @@
         <a class="nav-link" href="#inicio">Início</a>
         <a class="nav-link" href="#produtos" data-filter-link="moto">Peças para motos</a>
         <a class="nav-link" href="#produtos" data-filter-link="bike">Peças para bicicletas</a>
+        <a class="nav-link" href="#produtos" data-filter-link="motosserra">Peças para motosserras</a>
+        <a class="nav-link" href="#produtos" data-filter-link="rocadeira">Peças para roçadeiras</a>
         <a class="nav-link" href="#promocoes" data-filter-link="promo">Promoções</a>
         <a class="nav-link" href="#pedir-peca">Pedir peça <span class="nav-new">Ajuda</span></a>
         <a class="nav-link" href="#contato">Contato</a>
@@ -59,12 +62,12 @@
       <div class="hero-copy">
         <span class="eyebrow"><span class="live-dot"></span> SUA PRÓXIMA PEÇA COMEÇA AQUI</span>
         <h1>Vai mais longe.<br><span>Com a peça certa.</span></h1>
-        <p>Peças e acessórios para moto e bicicleta. Já sabe o que precisa? Pesquise. Ainda está procurando? A gente ajuda.</p>
+        <p>Peças e acessórios para motos, bicicletas, motosserras e roçadeiras. Já sabe o que precisa? Pesquise. Ainda está procurando? A gente ajuda.</p>
         <div class="hero-actions">
           <a class="button button-white" href="#produtos">Explorar produtos <span aria-hidden="true">→</span></a>
           <a class="hero-text-link" href="#pedir-peca">Pedir uma peça <span aria-hidden="true">↗</span></a>
         </div>
-        <div class="hero-notes"><span><i>✓</i> WhatsApp configurável</span><span><i>✓</i> Moto &amp; bike</span></div>
+        <div class="hero-notes"><span><i>✓</i> WhatsApp configurável</span><span><i>✓</i> Moto, bike e equipamentos</span></div>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
@@ -98,6 +101,14 @@
           <span class="category-visual"><svg viewBox="0 0 180 100" fill="none" aria-hidden="true"><circle cx="42" cy="68" r="25" stroke="currentColor" stroke-width="3"/><circle cx="138" cy="68" r="25" stroke="currentColor" stroke-width="3"/><path d="m42 68 28-38 28 38H42Zm28-38h26l14 38H98m0 0 25-35m-58-4H54m69 4h15" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="98" cy="68" r="4" fill="currentColor"/></svg></span>
           <span class="category-meta"><span><b>Peças para bicicletas</b><small id="bike-count">0 produtos</small></span><i>↗</i></span>
         </button>
+        <button class="category-card category-motosserra" type="button" data-category="motosserra">
+          <span class="category-visual"><svg viewBox="0 0 180 100" fill="none" aria-hidden="true"><path d="M37 33h73a13 13 0 0 1 13 13v13H47a10 10 0 0 1-10-10V33Z" stroke="currentColor" stroke-width="4"/><path d="M123 42h24v13h-24M53 33V23a9 9 0 0 1 9-9h19l12 19M41 62l-8 10m19-10-8 10m19-10-8 10m19-10-8 10m19-10-8 10m19-10-8 10m19-10-8 10" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="70" cy="47" r="7" stroke="currentColor" stroke-width="3"/></svg></span>
+          <span class="category-meta"><span><b>Peças para motosserras</b><small id="motosserra-count">0 produtos</small></span><i>↗</i></span>
+        </button>
+        <button class="category-card category-rocadeira" type="button" data-category="rocadeira">
+          <span class="category-visual"><svg viewBox="0 0 180 100" fill="none" aria-hidden="true"><path d="m52 22 17-9 10 8-20 21-8-8 8-12m18 11 56 48m-6-8 11-11 12 12-11 11M132 79l-9 9m26-16 9 9m-19 2 9 9" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="m43 23 13-7m-6 14 13-7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>
+          <span class="category-meta"><span><b>Peças para roçadeiras</b><small id="rocadeira-count">0 produtos</small></span><i>↗</i></span>
+        </button>
         <a class="category-card category-request" href="#pedir-peca">
           <span class="request-graphic" aria-hidden="true"><span>?</span><i>✳</i></span>
           <span class="category-meta"><span><b>Não achou sua peça?</b><small>Conte pra gente. Vamos procurar.</small></span><i>↗</i></span>
@@ -116,6 +127,8 @@
             <button type="button" class="filter-chip active" data-filter="all">Todos</button>
             <button type="button" class="filter-chip" data-filter="moto">Moto</button>
             <button type="button" class="filter-chip" data-filter="bike">Bike</button>
+            <button type="button" class="filter-chip" data-filter="motosserra">Motosserra</button>
+            <button type="button" class="filter-chip" data-filter="rocadeira">Roçadeira</button>
             <button type="button" class="filter-chip" data-filter="promo">Em oferta</button>
           </div>
           <span class="results-count" id="results-count">0 produtos</span>
@@ -157,7 +170,7 @@
           <span class="eyebrow">A GENTE TE AJUDA</span>
           <h2>Uma peça.<br><span>Uma solução.</span></h2>
           <p>Não encontrou o que procurava? Envie os detalhes e consulte a disponibilidade direto com a KUIKA.</p>
-          <div class="request-steps"><div><span>01</span><p>Descreva a peça e seu veículo.</p></div><div><span>02</span><p>Envie sua solicitação pelo WhatsApp.</p></div><div><span>03</span><p>Converse com a loja sobre disponibilidade.</p></div></div>
+          <div class="request-steps"><div><span>01</span><p>Descreva a peça e seu veículo ou equipamento.</p></div><div><span>02</span><p>Envie sua solicitação pelo WhatsApp.</p></div><div><span>03</span><p>Converse com a loja sobre disponibilidade.</p></div></div>
           <div class="privacy-note"><span>◇</span> Seus dados são usados apenas para responder à sua solicitação. O formulário abre uma conversa no WhatsApp do dispositivo.</div>
         </div>
         <form class="request-form" id="request-form">
@@ -166,9 +179,9 @@
             <label>Seu nome *<input name="name" required maxlength="100" placeholder="Como podemos te chamar?"></label>
             <label>Seu WhatsApp *<input name="phone" type="tel" required maxlength="30" placeholder="(00) 00000-0000"></label>
           </div>
-          <fieldset class="vehicle-fieldset"><legend>Tipo de veículo *</legend><div class="vehicle-options"><label class="radio-card"><input type="radio" name="vehicle" value="Moto" required><span class="radio-icon" aria-hidden="true">⌁</span><span>Moto</span></label><label class="radio-card"><input type="radio" name="vehicle" value="Bicicleta" required><span class="radio-icon bike-radio" aria-hidden="true">◉</span><span>Bicicleta</span></label></div></fieldset>
+          <fieldset class="vehicle-fieldset"><legend>Tipo de veículo ou equipamento *</legend><div class="vehicle-options"><label class="radio-card"><input type="radio" name="vehicle" value="Moto" required><span class="radio-icon" aria-hidden="true">⌁</span><span>Moto</span></label><label class="radio-card"><input type="radio" name="vehicle" value="Bicicleta" required><span class="radio-icon bike-radio" aria-hidden="true">◉</span><span>Bicicleta</span></label><label class="radio-card"><input type="radio" name="vehicle" value="Motosserra" required><span class="radio-icon" aria-hidden="true">⌁</span><span>Motosserra</span></label><label class="radio-card"><input type="radio" name="vehicle" value="Roçadeira" required><span class="radio-icon" aria-hidden="true">⌁</span><span>Roçadeira</span></label></div></fieldset>
           <div class="form-row">
-            <label>Marca do veículo *<input name="brand" required maxlength="80" placeholder="Ex.: marca do veículo"></label>
+            <label>Marca do veículo ou equipamento *<input name="brand" required maxlength="80" placeholder="Marca do veículo ou equipamento"></label>
             <label>Modelo e ano *<input name="model" required maxlength="100" placeholder="Modelo e ano, se souber"></label>
           </div>
           <label>Peça desejada *<input name="part" required maxlength="120" placeholder="Qual peça você precisa?"></label>
@@ -189,8 +202,9 @@
   <footer class="site-footer">
     <div class="shell footer-main">
       <div class="footer-brand"><a class="brand brand-footer" href="#inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 42 42" fill="none"><path d="M5 22.5 16.8 7H36L24.2 22.5H5Z" fill="currentColor"/><path d="M6 27.5h30L24.5 37H6l7.2-9.5H6Z" fill="currentColor" opacity=".58"/></svg></span><span class="brand-name">KUIKA <b>MOTO E BIKE</b></span></a><p>Peças e acessórios para quem não para de se mover.</p></div>
-      <div class="footer-links"><b>Navegue</b><a href="#produtos" data-filter-link="moto">Peças para motos</a><a href="#produtos" data-filter-link="bike">Peças para bicicletas</a><a href="#promocoes" data-filter-link="promo">Promoções</a></div>
-      <div class="footer-links"><b>Atendimento</b><a href="#pedir-peca">Pedir uma peça</a><a href="#contato">Fale com a gente</a><button type="button" id="manage-open" class="footer-manage">Área da loja</button></div>
+      <div class="footer-links"><b>Navegue</b><a href="#produtos" data-filter-link="moto">Peças para motos</a><a href="#produtos" data-filter-link="bike">Peças para bicicletas</a><a href="#produtos" data-filter-link="motosserra">Peças para motosserras</a><a href="#produtos" data-filter-link="rocadeira">Peças para roçadeiras</a><a href="#promocoes" data-filter-link="promo">Promoções</a></div>
+      <div class="footer-links"><b>Atendimento</b><a href="#pedir-peca">Pedir uma peça</a><a href="#contato">Fale com a gente</a><button type="button" id="manage-open" class="footer-manage">Acesso da equipe</button></div>
+      <div class="footer-location"><b>Oficina</b><address>Rua Santo Antônio, 367<br>Macaubal</address><a href="https://www.google.com/maps/search/?api=1&amp;query=Rua+Santo+Ant%C3%B4nio%2C+367%2C+Macaubal" target="_blank" rel="noopener noreferrer">Ver localização no mapa ↗</a></div>
       <div class="footer-signoff"><span>RODAS NO CHÃO.<br><b>PLANOS LÁ EM CIMA.</b></span><i aria-hidden="true">✳</i></div>
     </div>
     <div class="shell footer-bottom"><span>© <span id="current-year"></span> KUIKA MOTO E BIKE</span><span>Informações de produtos e disponibilidade devem ser confirmadas com a loja.</span><a href="#inicio">Voltar ao topo ↑</a></div>
@@ -204,32 +218,41 @@
     <div class="cart-summary" id="cart-summary"><div><span>Subtotal</span><b id="cart-subtotal">R$ 0,00</b></div><small>Frete e pagamento são combinados com a loja.</small><button class="button button-primary" id="checkout-button" type="button">Finalizar pelo WhatsApp <span aria-hidden="true">↗</span></button></div>
   </aside>
 
-  <dialog class="manage-dialog" id="manage-dialog" aria-labelledby="manage-title">
-    <div class="manage-header"><div><span class="eyebrow blue-eyebrow">FERRAMENTAS DA LOJA</span><h2 id="manage-title">Gerenciar vitrine</h2></div><button class="close-button" id="manage-close" type="button" aria-label="Fechar">×</button></div>
-    <p class="manage-warning"><b>Importante:</b> este site não tem servidor. Produtos e configurações salvos aqui ficam apenas neste navegador e não são sincronizados com outros dispositivos.</p>
-    <div class="manage-tabs" role="tablist"><button class="manage-tab active" type="button" role="tab" aria-selected="true" data-panel="product-panel">Produtos</button><button class="manage-tab" type="button" role="tab" aria-selected="false" data-panel="settings-panel">Contato e links</button></div>
-    <section class="manage-panel" id="product-panel" role="tabpanel">
-      <form id="product-form" class="admin-form">
-        <input type="hidden" name="id">
-        <h3 id="product-form-title">Adicionar produto</h3>
-        <div class="form-row"><label>Nome do produto *<input name="name" required maxlength="100" placeholder="Nome real do produto"></label><label>Categoria *<select name="category" required><option value="">Selecione</option><option value="moto">Moto</option><option value="bike">Bicicleta</option></select></label></div>
-        <div class="form-row"><label>Preço (R$) *<input name="price" type="number" min="0.01" step="0.01" required placeholder="0,00"></label><label>Preço anterior (opcional)<input name="oldPrice" type="number" min="0.01" step="0.01" placeholder="Preencha para indicar oferta"></label></div>
-        <label>Descrição *<textarea name="description" rows="2" required maxlength="400" placeholder="Detalhes confirmados do produto"></textarea></label>
-        <div class="form-row"><label>Foto do produto (URL opcional)<input name="image" type="url" maxlength="500" placeholder="https://..."></label><label>Estoque (opcional)<input name="stock" type="number" min="0" step="1" placeholder="Não informado"></label></div>
-        <div class="admin-actions"><button class="button button-primary" type="submit" id="save-product">Salvar produto</button><button class="button button-light" type="button" id="cancel-edit" hidden>Cancelar edição</button></div>
-      </form>
-      <div class="inventory-heading"><h3>Produtos cadastrados</h3><span id="inventory-count">0</span></div>
+  <dialog class="manage-dialog" id="staff-dialog" aria-labelledby="staff-dialog-title">
+    <div class="manage-header"><div><span class="eyebrow blue-eyebrow">ÁREA RESTRITA</span><h2 id="staff-dialog-title">Acesso da equipe</h2></div><button class="close-button" id="manage-close" type="button" aria-label="Fechar">×</button></div>
+    <p class="manage-warning" id="backend-warning" hidden>O acesso da equipe ainda não está conectado. Configure a URL pública e a chave publishable do Supabase em <code>supabase-config.js</code>.</p>
+    <form id="login-form" class="admin-form">
+      <h3>Entrar como funcionário</h3>
+      <p>Clientes não precisam entrar. A conta da equipe é criada pelo administrador no Supabase.</p>
+      <label>E-mail da equipe<input name="email" type="email" autocomplete="username" required placeholder="seu e-mail de acesso"></label>
+      <label>Senha<input name="password" type="password" autocomplete="current-password" required placeholder="Sua senha do Supabase"></label>
+      <button class="button button-primary" type="submit" id="login-submit">Entrar</button>
+      <p class="form-feedback" id="login-feedback" aria-live="polite"></p>
+    </form>
+    <section class="staff-dashboard" id="staff-dashboard" hidden>
+      <div class="staff-account"><div><span class="eyebrow blue-eyebrow">SESSÃO ATIVA</span><h3 id="staff-name"></h3><p id="staff-role"></p></div><button class="button button-light" id="logout-button" type="button">Sair</button></div>
+      <p class="manage-warning" id="staff-readonly" hidden>Você tem acesso de funcionário para consultar o estoque. Somente o dono pode publicar ou editar produtos.</p>
+      <section id="owner-tools" hidden>
+        <form id="product-form" class="admin-form">
+          <input type="hidden" name="id">
+          <h3 id="product-form-title">Publicar peça</h3>
+          <div class="form-row"><label>Nome do produto *<input name="name" required maxlength="100" placeholder="Nome real do produto"></label><label>Categoria *<select name="category" required><option value="">Selecione</option><option value="moto">Moto</option><option value="bike">Bicicleta</option><option value="motosserra">Motosserra</option><option value="rocadeira">Roçadeira</option></select></label></div>
+          <div class="form-row"><label>Preço (R$) *<input name="price" type="number" min="0.01" step="0.01" required placeholder="0,00"></label><label>Preço anterior (opcional)<input name="oldPrice" type="number" min="0.01" step="0.01" placeholder="Preencha para indicar oferta"></label></div>
+          <label>Descrição *<textarea name="description" rows="2" required maxlength="400" placeholder="Detalhes confirmados do produto"></textarea></label>
+          <div class="form-row"><label>Foto do produto (URL opcional)<input name="image" type="url" maxlength="500" placeholder="https://..."></label><label>Estoque (opcional)<input name="stock" type="number" min="0" step="1" placeholder="Não informado"></label></div>
+          <label class="publish-toggle"><input name="active" type="checkbox" checked> Publicar na vitrine para os clientes</label>
+          <div class="admin-actions"><button class="button button-primary" type="submit" id="save-product">Publicar peça</button><button class="button button-light" type="button" id="cancel-edit" hidden>Cancelar edição</button></div>
+        </form>
+        <form id="settings-form" class="admin-form">
+          <h3>Contato e links oficiais</h3>
+          <label>WhatsApp da loja<input name="whatsapp" inputmode="numeric" maxlength="20" placeholder="Código do país + DDD + número"></label>
+          <label>Link oficial da loja na Shopee<input name="shopee" type="url" maxlength="500" placeholder="https://shopee.com.br/..."></label>
+          <button class="button button-primary" type="submit">Salvar contatos</button>
+          <p class="form-feedback" id="settings-feedback" aria-live="polite"></p>
+        </form>
+      </section>
+      <div class="inventory-heading"><h3>Estoque cadastrado</h3><button class="button button-outline" id="refresh-inventory" type="button">Atualizar</button></div>
       <div class="inventory-list" id="inventory-list"></div>
-    </section>
-    <section class="manage-panel" id="settings-panel" role="tabpanel" hidden>
-      <form id="settings-form" class="admin-form">
-        <h3>Configure seus links</h3>
-        <p>Use apenas contatos e endereços oficiais da loja. O WhatsApp deve conter código do país e DDD; somente números.</p>
-        <label>WhatsApp da loja<input name="whatsapp" inputmode="numeric" maxlength="20" placeholder="Ex.: 5511999999999"></label>
-        <label>Link oficial da loja na Shopee<input name="shopee" type="url" maxlength="500" placeholder="https://shopee.com.br/..."></label>
-        <button class="button button-primary" type="submit">Salvar configurações</button>
-        <p class="form-feedback" id="settings-feedback" aria-live="polite"></p>
-      </form>
     </section>
   </dialog>
 

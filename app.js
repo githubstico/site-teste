@@ -1,18 +1,32 @@
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
 (() => {
   "use strict";
 
   const KEYS = {
-    products: "kuika.products.v1",
-    cart: "kuika.cart.v1",
-    settings: "kuika.settings.v1"
+    cart: "kuika.cart.v1"
   };
+  const config = window.KUIKA_SUPABASE_CONFIG || {};
+  const isConfigured = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(config.url || "") &&
+    typeof config.publishableKey === "string" &&
+    config.publishableKey.length > 20 &&
+    !config.publishableKey.startsWith("YOUR_");
+  const supabase = isConfigured ? createClient(config.url, config.publishableKey) : null;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
   const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const categories = {
+    moto: { label: "Peças para moto", badge: "Moto", count: "#moto-count" },
+    bike: { label: "Peças para bicicleta", badge: "Bike", count: "#bike-count" },
+    motosserra: { label: "Peças para motosserra", badge: "Motosserra", count: "#motosserra-count" },
+    rocadeira: { label: "Peças para roçadeira", badge: "Roçadeira", count: "#rocadeira-count" }
+  };
   const state = {
-    products: readStore(KEYS.products, []),
+    products: [],
     cart: readStore(KEYS.cart, []),
-    settings: readStore(KEYS.settings, { whatsapp: "", shopee: "" }),
+    settings: { whatsapp: "", shopee: "" },
+    user: null,
+    profile: null,
     filter: "all",
     query: "",
     toastTimer: null
@@ -68,12 +82,12 @@
   }
 
   function categoryName(category) {
-    return category === "moto" ? "Peças para moto" : "Peças para bicicleta";
+    return categories[category]?.label || "Peças";
   }
 
   function filteredProducts() {
     const query = state.query.trim().toLocaleLowerCase("pt-BR");
-    return state.products.filter((product) => {
+    return state.products.filter((product) => product.active !== false).filter((product) => {
       const matchesFilter = state.filter === "all" ||
         product.category === state.filter ||
         (state.filter === "promo" && Number(product.oldPrice) > Number(product.price));
@@ -84,10 +98,11 @@
 
   function renderProducts() {
     const products = filteredProducts();
+    const activeProducts = state.products.filter((product) => product.active !== false);
     const grid = $("#product-grid");
     $("#results-count").textContent = `${products.length} ${products.length === 1 ? "produto" : "produtos"}`;
     $("#empty-products").classList.toggle("visible", products.length === 0);
-    if (products.length === 0 && state.products.length > 0) {
+    if (products.length === 0 && activeProducts.length > 0) {
       $("#empty-products h3").textContent = "Nenhum produto encontrado";
       $("#empty-products p").textContent = "Não encontramos produtos para essa busca ou filtro. Ajuste os critérios e tente novamente.";
       $("#empty-action").href = "#produtos";
@@ -104,7 +119,7 @@
       return `<article class="product-card">
         <div class="product-photo">
           ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}" loading="lazy" data-fallback="true">` : '<span class="product-photo-placeholder" aria-hidden="true">✳</span>'}
-          <span class="product-badge ${onSale ? "sale" : ""}">${onSale ? "Oferta" : escapeHtml(product.category === "moto" ? "Moto" : "Bike")}</span>
+          <span class="product-badge ${onSale ? "sale" : ""}">${onSale ? "Oferta" : escapeHtml(categories[product.category]?.badge || "Peça")}</span>
         </div>
         <div class="product-info">
           <p class="product-category">${escapeHtml(categoryName(product.category))}</p>
@@ -124,8 +139,9 @@
         image.replaceWith(placeholder);
       }, { once: true });
     });
-    $("#moto-count").textContent = `${state.products.filter((product) => product.category === "moto").length} produtos`;
-    $("#bike-count").textContent = `${state.products.filter((product) => product.category === "bike").length} produtos`;
+    Object.entries(categories).forEach(([category, details]) => {
+      $(details.count).textContent = `${activeProducts.filter((product) => product.category === category).length} produtos`;
+    });
     $("#products-heading").textContent = state.query ? "Resultados da busca" :
       state.filter === "moto" ? "Peças para motos" :
       state.filter === "bike" ? "Peças para bicicletas" :
@@ -139,7 +155,7 @@
 
   function renderCart() {
     const items = state.cart.map((item) => ({ ...item, product: getProduct(item.id) }))
-      .filter((item) => item.product);
+      .filter((item) => item.product && item.product.active !== false);
     if (items.length !== state.cart.length) {
       state.cart = items.map(({ id, quantity }) => ({ id, quantity }));
       saveStore(KEYS.cart, state.cart);
@@ -164,13 +180,131 @@
   }
 
   function renderInventory() {
-    $("#inventory-count").textContent = String(state.products.length);
-    $("#inventory-list").innerHTML = state.products.length
+    const inventory = $("#inventory-list");
+    if (!inventory) return;
+    inventory.innerHTML = state.products.length
       ? state.products.map((product) => `<div class="inventory-row">
-          <div class="inventory-row-info"><b>${escapeHtml(product.name)}</b><small>${escapeHtml(categoryName(product.category))} · ${money.format(Number(product.price))}</small></div>
-          <div class="inventory-actions"><button type="button" data-edit="${escapeHtml(product.id)}">Editar</button><button class="delete-product" type="button" data-delete="${escapeHtml(product.id)}">Excluir</button></div>
+          <div class="inventory-row-info"><b>${escapeHtml(product.name)}</b><small>${escapeHtml(categoryName(product.category))} · ${money.format(Number(product.price))} · Estoque: ${product.stock == null ? "não informado" : escapeHtml(product.stock)} · ${product.active ? "publicado" : "oculto"}</small></div>
+          ${state.profile?.role === "owner" ? `<div class="inventory-actions"><button type="button" data-edit="${escapeHtml(product.id)}">Editar</button><button class="delete-product" type="button" data-delete="${escapeHtml(product.id)}">Excluir</button></div>` : ""}
         </div>`).join("")
       : '<p class="small-muted">Nenhum produto cadastrado.</p>';
+  }
+
+  function renderStaffSession() {
+    const signedIn = Boolean(state.profile);
+    const isOwner = state.profile?.role === "owner";
+    $("#login-form").hidden = signedIn;
+    $("#staff-dashboard").hidden = !signedIn;
+    $("#owner-tools").hidden = !isOwner;
+    $("#staff-readonly").hidden = !signedIn || isOwner;
+    if (signedIn) {
+      $("#staff-name").textContent = state.profile.username;
+      $("#staff-role").textContent = isOwner ? "Dono — publicação e estoque" : "Funcionário — somente consulta";
+    }
+    renderInventory();
+  }
+
+  function productFromRow(row) {
+    return {
+      id: row.id,
+      name: row.name,
+      category: row.category,
+      description: row.description,
+      price: Number(row.price),
+      oldPrice: row.old_price == null ? "" : Number(row.old_price),
+      stock: row.stock,
+      image: row.image_url || "",
+      active: row.active
+    };
+  }
+
+  async function refreshStore() {
+    if (!supabase) {
+      renderSettings();
+      renderProducts();
+      renderCart();
+      renderInventory();
+      return;
+    }
+    const [productsResult, settingsResult] = await Promise.all([
+      supabase.from("products").select("*").order("created_at", { ascending: false }),
+      supabase.from("store_settings").select("whatsapp,shopee").eq("id", "store").maybeSingle()
+    ]);
+    if (productsResult.error) throw productsResult.error;
+    if (settingsResult.error) throw settingsResult.error;
+    state.products = productsResult.data.map(productFromRow);
+    state.settings = settingsResult.data || { whatsapp: "", shopee: "" };
+    const availableIds = new Set(state.products.map((product) => product.id));
+    state.cart = state.cart.filter((item) => availableIds.has(item.id));
+    saveStore(KEYS.cart, state.cart);
+    renderSettings();
+    renderProducts();
+    renderCart();
+    renderInventory();
+  }
+
+  async function loadStaffProfile(user) {
+    const { data, error } = await supabase
+      .from("staff_profiles")
+      .select("username,role")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data || !["owner", "staff"].includes(data.role)) {
+      await supabase.auth.signOut();
+      state.user = null;
+      state.profile = null;
+      renderStaffSession();
+      throw new Error("Esta conta não está cadastrada como dono ou funcionário.");
+    }
+    state.user = user;
+    state.profile = data;
+    renderStaffSession();
+    await refreshStore();
+  }
+
+  async function signIn(event) {
+    event.preventDefault();
+    if (!supabase) return;
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const button = $("#login-submit");
+    const feedback = $("#login-feedback");
+    button.disabled = true;
+    feedback.textContent = "";
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: form.elements.email.value.trim(),
+        password: form.elements.password.value
+      });
+      if (error) throw error;
+      await loadStaffProfile(data.user);
+      form.reset();
+    } catch (error) {
+      console.error("Falha ao entrar na área da equipe.", error);
+      feedback.textContent = error.message || "Não foi possível autenticar. Verifique o e-mail e a senha.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error("Falha ao encerrar a sessão da equipe.", error);
+      showToast("Não foi possível encerrar a sessão.", true);
+      return;
+    }
+    state.user = null;
+    state.profile = null;
+    renderStaffSession();
+    try {
+      await refreshStore();
+    } catch (refreshError) {
+      console.error("Falha ao recarregar a vitrine pública após sair.", refreshError);
+      showToast("Sessão encerrada, mas a vitrine não pôde ser atualizada.", true);
+    }
   }
 
   function applyFilter(filter) {
@@ -217,8 +351,10 @@
     $("#contact-shopee").target = shopee ? "_blank" : "";
     $("#contact-shopee").rel = shopee ? "noopener noreferrer" : "";
     const settingsForm = $("#settings-form");
-    settingsForm.elements.whatsapp.value = phone;
-    settingsForm.elements.shopee.value = state.settings.shopee || "";
+    if (settingsForm) {
+      settingsForm.elements.whatsapp.value = phone;
+      settingsForm.elements.shopee.value = state.settings.shopee || "";
+    }
   }
 
   function openCart() {
@@ -272,7 +408,8 @@
     for (const field of ["id", "name", "category", "price", "oldPrice", "description", "image", "stock"]) {
       form.elements[field].value = product[field] ?? "";
     }
-    $("#product-form-title").textContent = "Editar produto";
+    form.elements.active.checked = product.active;
+    $("#product-form-title").textContent = "Editar peça";
     $("#save-product").textContent = "Salvar alterações";
     $("#cancel-edit").hidden = false;
     form.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -282,15 +419,15 @@
   function resetProductForm() {
     $("#product-form").reset();
     $("#product-form").elements.id.value = "";
-    $("#product-form-title").textContent = "Adicionar produto";
-    $("#save-product").textContent = "Salvar produto";
+    $("#product-form-title").textContent = "Publicar peça";
+    $("#save-product").textContent = "Publicar peça";
     $("#cancel-edit").hidden = true;
   }
 
   function validProduct(data) {
     const price = Number(data.price);
     const oldPrice = data.oldPrice === "" ? null : Number(data.oldPrice);
-    if (!data.name.trim() || !["moto", "bike"].includes(data.category) ||
+    if (!data.name.trim() || !Object.prototype.hasOwnProperty.call(categories, data.category) ||
       !data.description.trim() || !Number.isFinite(price) || price <= 0 ||
       (oldPrice !== null && (!Number.isFinite(oldPrice) || oldPrice <= price))) return false;
     if (data.image && !safeImageUrl(data.image)) return false;
@@ -330,12 +467,15 @@
     $("#photo-status").textContent = "JPG, PNG ou WEBP · até 5 MB · opcional";
   }
 
-  function init() {
+  async function init() {
     $("#current-year").textContent = String(new Date().getFullYear());
+    $("#backend-warning").hidden = isConfigured;
+    $("#login-submit").disabled = !isConfigured;
     renderSettings();
     renderProducts();
     renderCart();
     renderInventory();
+    renderStaffSession();
 
     $("#search-form").addEventListener("submit", (event) => {
       event.preventDefault();
@@ -424,21 +564,24 @@
       status.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB`;
     });
 
-    const dialog = $("#manage-dialog");
+    const dialog = $("#staff-dialog");
     $("#manage-open").addEventListener("click", () => dialog.showModal());
     $("#manage-close").addEventListener("click", () => dialog.close());
     dialog.addEventListener("click", (event) => {
       if (event.target === dialog) dialog.close();
     });
-    $$(".manage-tab").forEach((tab) => tab.addEventListener("click", () => {
-      $$(".manage-tab").forEach((item) => {
-        const active = item === tab;
-        item.classList.toggle("active", active);
-        item.setAttribute("aria-selected", String(active));
-      });
-      $$(".manage-panel").forEach((panel) => { panel.hidden = panel.id !== tab.dataset.panel; });
-    }));
-    $("#product-form").addEventListener("submit", (event) => {
+    $("#login-form").addEventListener("submit", signIn);
+    $("#logout-button").addEventListener("click", signOut);
+    $("#refresh-inventory").addEventListener("click", async () => {
+      try {
+        await refreshStore();
+        showToast("Estoque atualizado.");
+      } catch (error) {
+        console.error("Falha ao atualizar o estoque.", error);
+        showToast("Não foi possível atualizar o estoque.", true);
+      }
+    });
+    $("#product-form").addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = event.currentTarget;
       if (!form.reportValidity()) return;
@@ -447,30 +590,42 @@
         showToast("Confira os dados, a foto, o estoque e os preços do produto.", true);
         return;
       }
+      if (state.profile?.role !== "owner" || !supabase) {
+        showToast("Somente o dono pode publicar ou editar peças.", true);
+        return;
+      }
       const existing = data.id ? getProduct(data.id) : null;
       const product = {
-        id: existing ? existing.id : `product-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         name: data.name.trim(),
         category: data.category,
-        price: Number(data.price).toFixed(2),
-        oldPrice: data.oldPrice === "" ? "" : Number(data.oldPrice).toFixed(2),
+        price: Number(data.price),
+        old_price: data.oldPrice === "" ? null : Number(data.oldPrice),
         description: data.description.trim(),
-        image: data.image.trim(),
-        stock: data.stock === "" ? "" : Number(data.stock)
+        image_url: data.image.trim() || null,
+        stock: data.stock === "" ? null : Number(data.stock),
+        active: form.elements.active.checked,
+        updated_at: new Date().toISOString()
       };
-      const products = existing
-        ? state.products.map((item) => item.id === existing.id ? product : item)
-        : [...state.products, product];
-      if (!saveStore(KEYS.products, products)) return;
-      state.products = products;
-      renderProducts();
-      renderCart();
-      renderInventory();
-      resetProductForm();
-      showToast(existing ? "Produto atualizado." : "Produto cadastrado.");
+      const submit = $("#save-product");
+      submit.disabled = true;
+      try {
+        const request = existing
+          ? supabase.from("products").update(product).eq("id", existing.id).select("id").single()
+          : supabase.from("products").insert(product).select("id").single();
+        const { error } = await request;
+        if (error) throw error;
+        await refreshStore();
+        resetProductForm();
+        showToast(existing ? "Peça atualizada." : "Peça publicada.");
+      } catch (error) {
+        console.error("Falha ao salvar a peça no catálogo.", error);
+        showToast("Não foi possível salvar. Verifique a conexão e a permissão de dono.", true);
+      } finally {
+        submit.disabled = false;
+      }
     });
     $("#cancel-edit").addEventListener("click", resetProductForm);
-    $("#inventory-list").addEventListener("click", (event) => {
+    $("#inventory-list").addEventListener("click", async (event) => {
       const edit = event.target.closest("[data-edit]");
       const remove = event.target.closest("[data-delete]");
       if (edit) {
@@ -480,20 +635,28 @@
       if (remove) {
         const product = getProduct(remove.dataset.delete);
         if (!product || !window.confirm(`Excluir "${product.name}" da vitrine?`)) return;
-        const products = state.products.filter((item) => item.id !== product.id);
-        if (!saveStore(KEYS.products, products)) return;
-        state.products = products;
-        state.cart = state.cart.filter((item) => item.id !== product.id);
-        saveStore(KEYS.cart, state.cart);
-        renderProducts();
-        renderCart();
-        renderInventory();
-        showToast("Produto removido.");
+        if (state.profile?.role !== "owner" || !supabase) {
+          showToast("Somente o dono pode excluir peças.", true);
+          return;
+        }
+        try {
+          const { error } = await supabase.from("products").delete().eq("id", product.id).select("id").single();
+          if (error) throw error;
+          await refreshStore();
+          showToast("Peça excluída.");
+        } catch (error) {
+          console.error("Falha ao excluir a peça.", error);
+          showToast("Não foi possível excluir a peça.", true);
+        }
       }
     });
-    $("#settings-form").addEventListener("submit", (event) => {
+    $("#settings-form").addEventListener("submit", async (event) => {
       event.preventDefault();
       const form = event.currentTarget;
+      if (state.profile?.role !== "owner" || !supabase) {
+        showToast("Somente o dono pode alterar os contatos da loja.", true);
+        return;
+      }
       const whatsapp = form.elements.whatsapp.value.replace(/\D/g, "");
       const shopee = form.elements.shopee.value.trim();
       if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 15)) {
@@ -504,22 +667,53 @@
         $("#settings-feedback").textContent = "Informe um link HTTPS oficial da Shopee.";
         return;
       }
-      const settings = { whatsapp, shopee };
-      if (!saveStore(KEYS.settings, settings)) return;
-      state.settings = settings;
-      renderSettings();
-      $("#settings-feedback").textContent = "Configurações salvas neste navegador.";
+      try {
+        const { error } = await supabase.from("store_settings").upsert({
+          id: "store",
+          whatsapp,
+          shopee,
+          updated_at: new Date().toISOString()
+        }).select("id").single();
+        if (error) throw error;
+        state.settings = { whatsapp, shopee };
+        renderSettings();
+        $("#settings-feedback").textContent = "Contatos da loja atualizados.";
+      } catch (error) {
+        console.error("Falha ao salvar os contatos da loja.", error);
+        $("#settings-feedback").textContent = "Não foi possível salvar. Verifique a conexão e as permissões do dono.";
+      }
     });
+    if (supabase) {
+      supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT" && !session && state.profile) {
+          state.user = null;
+          state.profile = null;
+          renderStaffSession();
+        }
+      });
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (data.session) await loadStaffProfile(data.session.user);
+        else await refreshStore();
+      } catch (error) {
+        console.error("Falha ao inicializar o catálogo ou a sessão.", error);
+        showToast("Não foi possível conectar ao catálogo da loja.", true);
+      }
+    } else {
+      renderSettings();
+      renderProducts();
+    }
     document.addEventListener("click", (event) => {
       const link = event.target.closest("[data-unconfigured]");
       if (link) {
         event.preventDefault();
-        showToast("Configure o WhatsApp da loja na Área da loja.", true);
+        showToast("O WhatsApp da loja ainda não está disponível.", true);
       }
       const shopeeLink = event.target.closest("#shopee-link, #contact-shopee");
       if (shopeeLink && !safeImageUrl(state.settings.shopee || "")) {
         event.preventDefault();
-        showToast("Configure o link oficial da Shopee na Área da loja.", true);
+        showToast("O link da Shopee ainda não está disponível.", true);
       }
     });
     document.addEventListener("keydown", (event) => {
@@ -527,5 +721,5 @@
     });
   }
 
-  init();
+  void init();
 })();
