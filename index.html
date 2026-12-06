@@ -9,7 +9,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
   <script src="supabase-config.js?v=2"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=2"></script>
 </head>
 <body>
   <div class="topline">
@@ -226,8 +226,19 @@
       <p>Clientes não precisam entrar. A conta da equipe é criada pelo administrador no Supabase.</p>
       <label>E-mail da equipe<input name="email" type="email" autocomplete="username" required placeholder="seu e-mail de acesso"></label>
       <label>Senha<input name="password" type="password" autocomplete="current-password" required placeholder="Sua senha do Supabase"></label>
-      <button class="button button-primary" type="submit" id="login-submit">Entrar</button>
+      <div class="admin-actions">
+        <button class="button button-primary" type="submit" id="login-submit">Entrar</button>
+        <button class="button button-light" type="button" id="forgot-password">Esqueci a senha</button>
+      </div>
       <p class="form-feedback" id="login-feedback" aria-live="polite"></p>
+    </form>
+    <form id="password-recovery-form" class="admin-form" hidden>
+      <h3>Definir nova senha</h3>
+      <p>Escolha uma nova senha para acessar a área da equipe.</p>
+      <label>Nova senha<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Confirmar nova senha<input name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required></label>
+      <button class="button button-primary" type="submit" id="password-recovery-submit">Salvar nova senha</button>
+      <p class="form-feedback" id="password-recovery-feedback" aria-live="polite"></p>
     </form>
     <section class="staff-dashboard" id="staff-dashboard" hidden>
       <div class="staff-account"><div><span class="eyebrow blue-eyebrow">SESSÃO ATIVA</span><h3 id="staff-name"></h3><p id="staff-role"></p></div><button class="button button-light" id="logout-button" type="button">Sair</button></div>

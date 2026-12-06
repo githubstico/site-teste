@@ -29,7 +29,8 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
     profile: null,
     filter: "all",
     query: "",
-    toastTimer: null
+    toastTimer: null,
+    passwordRecoveryPending: false
   };
 
   function readStore(key, fallback) {
@@ -283,6 +284,75 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
     } catch (error) {
       console.error("Falha ao entrar na área da equipe.", error);
       feedback.textContent = error.message || "Não foi possível autenticar. Verifique o e-mail e a senha.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function sendPasswordRecovery() {
+    if (!supabase) return;
+    const form = $("#login-form");
+    const email = form.elements.email.value.trim();
+    const feedback = $("#login-feedback");
+    const button = $("#forgot-password");
+    feedback.textContent = "";
+    if (!email) {
+      feedback.textContent = "Informe seu e-mail para receber o link de recuperação.";
+      form.elements.email.focus();
+      return;
+    }
+
+    button.disabled = true;
+    try {
+      const redirectTo = new URL(window.location.href);
+      redirectTo.hash = "";
+      redirectTo.search = "";
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: redirectTo.toString()
+      });
+      if (error) throw error;
+      feedback.textContent = "Se houver uma conta com esse e-mail, enviaremos um link. Confira também o spam.";
+    } catch (error) {
+      console.error("Falha ao enviar o link de recuperação de senha.", error);
+      feedback.textContent = error.message || "Não foi possível enviar o link de recuperação.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function saveNewPassword(event) {
+    event.preventDefault();
+    if (!supabase) return;
+    const form = event.currentTarget;
+    if (!form.reportValidity()) return;
+    const feedback = $("#password-recovery-feedback");
+    const button = $("#password-recovery-submit");
+    const password = form.elements.password.value;
+    feedback.textContent = "";
+    if (password !== form.elements.confirmPassword.value) {
+      feedback.textContent = "As senhas não conferem.";
+      return;
+    }
+
+    button.disabled = true;
+    try {
+      const { data, error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      if (!data.user) throw new Error("Não foi possível validar a recuperação. Solicite um novo link.");
+      state.passwordRecoveryPending = false;
+      form.reset();
+      form.hidden = true;
+      $("#login-form").hidden = false;
+      try {
+        await loadStaffProfile(data.user);
+        showToast("Senha atualizada.");
+      } catch (profileError) {
+        console.error("Senha atualizada, mas não foi possível abrir a área da equipe.", profileError);
+        $("#login-feedback").textContent = "Senha atualizada. Entre com a nova senha.";
+      }
+    } catch (error) {
+      console.error("Falha ao atualizar a senha da equipe.", error);
+      feedback.textContent = error.message || "Não foi possível atualizar a senha. Solicite um novo link.";
     } finally {
       button.disabled = false;
     }
@@ -571,6 +641,8 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
       if (event.target === dialog) dialog.close();
     });
     $("#login-form").addEventListener("submit", signIn);
+    $("#forgot-password").addEventListener("click", sendPasswordRecovery);
+    $("#password-recovery-form").addEventListener("submit", saveNewPassword);
     $("#logout-button").addEventListener("click", signOut);
     $("#refresh-inventory").addEventListener("click", async () => {
       try {
@@ -690,11 +762,21 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
           state.profile = null;
           renderStaffSession();
         }
+        if (event === "PASSWORD_RECOVERY") {
+          state.passwordRecoveryPending = true;
+          state.user = null;
+          state.profile = null;
+          renderStaffSession();
+          $("#login-form").hidden = true;
+          $("#password-recovery-form").hidden = false;
+          const dialog = $("#staff-dialog");
+          if (!dialog.open) dialog.showModal();
+        }
       });
       try {
         const { data, error } = await supabase.auth.getSession();
         if (error) throw error;
-        if (data.session) await loadStaffProfile(data.session.user);
+        if (data.session && !state.passwordRecoveryPending) await loadStaffProfile(data.session.user);
         else await refreshStore();
       } catch (error) {
         console.error("Falha ao inicializar o catálogo ou a sessão.", error);
